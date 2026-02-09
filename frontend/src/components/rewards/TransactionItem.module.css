@@ -1,0 +1,38 @@
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-primary);
+}
+
+.date {
+  font-size: 13px;
+  color: var(--color-secondary);
+}
+
+.amount {
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.positive {
+  color: var(--color-accent-green);
+}
+
+.negative {
+  color: var(--color-primary);
+}

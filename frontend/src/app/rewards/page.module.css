@@ -1,0 +1,41 @@
+.page {
+  padding: 24px 20px;
+}
+
+.title {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin-bottom: 20px;
+}
+
+.transactions {
+  margin-top: 24px;
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 200px;
+  color: var(--color-secondary);
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-height: 200px;
+  justify-content: center;
+  color: var(--color-secondary);
+}
+
+.error button {
+  padding: 8px 16px;
+  background: var(--color-accent-cyan);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}

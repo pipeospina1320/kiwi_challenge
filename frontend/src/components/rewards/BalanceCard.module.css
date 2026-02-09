@@ -1,0 +1,22 @@
+.container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  font-size: 14px;
+  color: var(--color-secondary);
+}
+
+.amount {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--color-primary);
+}

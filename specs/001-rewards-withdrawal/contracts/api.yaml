@@ -1,0 +1,359 @@
+openapi: 3.0.3
+info:
+  title: Kiwi Rewards API
+  description: RESTful API for the Rewards Withdrawal feature
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3001
+    description: Local development server
+
+paths:
+  /api/users/{userId}/rewards/balance:
+    get:
+      summary: Get user's accumulated reward balance
+      description: Returns the user's current reward balance from the User entity
+      operationId: getRewardBalance
+      tags:
+        - Rewards
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Current reward balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceResponse'
+              example:
+                balance: 15.00
+                currency: USD
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/users/{userId}/rewards/transactions:
+    get:
+      summary: Get user's reward transaction history
+      description: Returns all transactions grouped by month in reverse chronological order
+      operationId: getTransactions
+      tags:
+        - Rewards
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: List of transactions grouped by month
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionListResponse'
+              example:
+                groups:
+                  - month: "2025-09"
+                    label: "Septiembre 2025"
+                    transactions:
+                      - id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+                        type: "bank_withdrawal"
+                        description: "Retiro a cuenta"
+                        amount: -15.00
+                        date: "2025-09-20T00:00:00Z"
+                      - id: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+                        type: "referral_bonus"
+                        description: "Bono de referido"
+                        amount: 15.00
+                        date: "2025-09-18T00:00:00Z"
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/users/{userId}/withdrawal-methods:
+    get:
+      summary: Get user's registered withdrawal methods
+      description: Returns all active withdrawal methods linked to the user
+      operationId: getWithdrawalMethods
+      tags:
+        - Withdrawal Methods
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: List of withdrawal methods
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WithdrawalMethodListResponse'
+              example:
+                methods:
+                  - id: "c3d4e5f6-a7b8-9012-cdef-123456789012"
+                    name: "Cuenta 1234"
+                    type: "bank_account"
+                  - id: "d4e5f6a7-b8c9-0123-defa-234567890123"
+                    name: "Cuenta 5678"
+                    type: "bank_account"
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/users/{userId}/rewards/withdrawals:
+    post:
+      summary: Create a new withdrawal request
+      description: |
+        Initiates a withdrawal of the user's full accumulated balance to a selected withdrawal method.
+        Validates balance > 0, withdrawal method exists and belongs to user, and cooldown period has passed.
+      operationId: createWithdrawal
+      tags:
+        - Withdrawals
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateWithdrawalRequest'
+            example:
+              withdrawalMethodId: "c3d4e5f6-a7b8-9012-cdef-123456789012"
+      responses:
+        '201':
+          description: Withdrawal created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WithdrawalResponse'
+              example:
+                id: "e5f6a7b8-c9d0-1234-efab-345678901234"
+                amount: 15.00
+                status: "processing"
+                withdrawalMethod:
+                  name: "Cuenta 1234"
+                  type: "bank_account"
+                processingDays: 3
+                createdAt: "2025-09-20T14:30:00Z"
+        '400':
+          description: Validation error (insufficient balance, invalid method)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 400
+                message: "Insufficient balance for withdrawal"
+                error: "Bad Request"
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          description: Cooldown period active for same-amount withdrawal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                statusCode: 429
+                message: "Debes esperar unos minutos antes de realizar otro retiro con el mismo monto"
+                error: "Too Many Requests"
+
+components:
+  parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      description: The user's unique identifier
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    BalanceResponse:
+      type: object
+      required:
+        - balance
+        - currency
+      properties:
+        balance:
+          type: number
+          format: decimal
+          description: Current reward balance stored on the User entity
+          example: 15.00
+        currency:
+          type: string
+          enum: [USD]
+          description: Currency code
+          example: USD
+
+    TransactionListResponse:
+      type: object
+      required:
+        - groups
+      properties:
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransactionGroup'
+
+    TransactionGroup:
+      type: object
+      required:
+        - month
+        - label
+        - transactions
+      properties:
+        month:
+          type: string
+          description: "Year-month key (YYYY-MM)"
+          example: "2025-09"
+        label:
+          type: string
+          description: "Localized month label"
+          example: "Septiembre 2025"
+        transactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transaction'
+
+    Transaction:
+      type: object
+      required:
+        - id
+        - type
+        - description
+        - amount
+        - date
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+            - referral_bonus
+            - cashback
+            - bank_withdrawal
+            - ath_movil_withdrawal
+        description:
+          type: string
+          description: Display label in Spanish
+          example: "Bono de referido"
+        amount:
+          type: number
+          format: decimal
+          description: Positive for earnings, negative for withdrawals
+          example: 15.00
+        date:
+          type: string
+          format: date-time
+          description: Transaction date in ISO 8601
+
+    WithdrawalMethodListResponse:
+      type: object
+      required:
+        - methods
+      properties:
+        methods:
+          type: array
+          items:
+            $ref: '#/components/schemas/WithdrawalMethod'
+
+    WithdrawalMethod:
+      type: object
+      required:
+        - id
+        - name
+        - type
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          description: Display name for the withdrawal method
+          example: "Cuenta 1234"
+        type:
+          type: string
+          description: Type of withdrawal method
+          enum:
+            - bank_account
+            - ath_movil
+          example: "bank_account"
+
+    CreateWithdrawalRequest:
+      type: object
+      required:
+        - withdrawalMethodId
+      properties:
+        withdrawalMethodId:
+          type: string
+          format: uuid
+          description: ID of the withdrawal method to use
+
+    WithdrawalResponse:
+      type: object
+      required:
+        - id
+        - amount
+        - status
+        - withdrawalMethod
+        - processingDays
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        amount:
+          type: number
+          format: decimal
+          example: 15.00
+        status:
+          type: string
+          enum:
+            - pending
+            - processing
+            - completed
+            - failed
+          example: processing
+        withdrawalMethod:
+          type: object
+          required:
+            - name
+            - type
+          properties:
+            name:
+              type: string
+              example: "Cuenta 1234"
+            type:
+              type: string
+              example: "bank_account"
+        processingDays:
+          type: integer
+          description: Estimated business days for transfer
+          example: 3
+        createdAt:
+          type: string
+          format: date-time
+
+    ErrorResponse:
+      type: object
+      required:
+        - statusCode
+        - message
+        - error
+      properties:
+        statusCode:
+          type: integer
+          example: 400
+        message:
+          type: string
+          example: "Validation error description"
+        error:
+          type: string
+          example: "Bad Request"
+
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            statusCode: 404
+            message: "User not found"
+            error: "Not Found"

@@ -1,0 +1,32 @@
+.page {
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin: 20px 0 24px;
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 200px;
+  color: var(--color-secondary);
+}
+
+.empty {
+  color: var(--color-secondary);
+  text-align: center;
+  margin-top: 40px;
+}
+
+.footer {
+  margin-top: auto;
+  padding-top: 24px;
+}
